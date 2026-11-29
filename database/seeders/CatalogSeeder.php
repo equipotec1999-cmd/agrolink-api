@@ -235,6 +235,7 @@ class CatalogSeeder extends Seeder
             'equipo_ganadero' => ['Equipo ganadero', 'fence', [...$condicion, ...$equipo, ...$marca]],
             'maquinaria' => ['Maquinaria e implementos', 'tractor', [...$condicion, ...$equipo, ...$marca, 'anio' => ['Año', 'number', null, 'general', false, false, null, 1950, 2030], 'horas_uso' => ['Horas de uso', 'number', 'h', 'general', false, false, null]]],
             'equipo_apicola' => ['Equipo apícola', 'hive', [...$condicion, ...$equipo, ...$marca]],
+            'otros_articulos' => ['Otros', 'tools', [...$condicion, 'tipo_equipo' => $equipo['tipo_equipo'], ...$marca]],
         ];
         foreach ($articulos as $slug => [$nombre, $icono, $attrs]) {
             $types[$slug] = ['categoria' => 'talabarteria', 'nombre' => $nombre, 'icono' => $icono, 'dias' => 60, 'attrs' => $attrs];
