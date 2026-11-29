@@ -35,6 +35,9 @@ class AppServiceProvider extends ServiceProvider
         Route::pattern('document', '[0-9]+');
         Route::pattern('search', '[0-9]+');
 
+        // Avisos urgentes al equipo de moderación (publicación a revisión, reportes, disputas…).
+        \App\Observers\ModerationAlerts::register();
+
         // Tope general de la API (contador propio, separado de los límites estrictos de cada ruta).
         RateLimiter::for('general', fn (Request $r) => Limit::perMinute(120)->by('general|'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
     }

@@ -87,6 +87,12 @@ class NotificationText
             'dispute_resolved' => ['Disputa resuelta', self::disputeOutcome($d)],
             'verification_approved' => ['¡Felicidades, ya estás verificado!', 'Revisamos tu documentación: ya eres un usuario verificado y tus publicaciones muestran la insignia.'],
             'verification_rejected' => ['Verificación rechazada', 'No pudimos verificar tu cuenta. Motivo: '.($d['reason'] ?? 'sin especificar').'. Corrige y vuelve a enviarla.'],
+            'moderator_invited' => ['Invitación a moderación', 'El dueño de AgroLink te invitó a ser moderador. Abre la app para aceptar y ver tu PIN.'],
+            'mod_listing_review' => ['Urgente: publicación por revisar', "«{$title}» espera revisión para poder mostrarse."],
+            'mod_report' => ['Urgente: nuevo reporte', ($d['target'] ?? 'Una cuenta').' fue reportada: '.($d['reason'] ?? 'sin motivo').'.'],
+            'mod_dispute' => ['Urgente: disputa abierta', "Se abrió una disputa en la operación de «{$title}»: ".($d['reason'] ?? 'problema con la operación').'.'],
+            'mod_verification' => ['Urgente: verificación por revisar', ($d['actor_name'] ?? 'Alguien').' envió sus documentos para verificar su cuenta.'],
+            'mod_featured' => ['Solicitud de destacado', ($d['actor_name'] ?? 'Alguien').' pidió destacar '.(($d['kind'] ?? '') === 'profile' ? 'su perfil' : "«{$title}»").' ('.($d['days'] ?? '?').' días).'],
             default => ['Notificación', ''],
         };
     }

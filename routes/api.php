@@ -184,10 +184,15 @@ Route::middleware(['auth:sanctum', 'full.session'])->group(function () {
     });
 
     // Equipo de moderación: solo la cuenta dueña lo administra (se valida en el controlador).
-    Route::post('/me/moderator-invite-code', [\App\Http\Controllers\Api\ModeratorTeamController::class, 'inviteCode'])->middleware('throttle:6,1');
+    Route::get('/me/moderator-invitation', [\App\Http\Controllers\Api\ModeratorTeamController::class, 'pending']);
+    Route::post('/me/moderator-invitation/accept', [\App\Http\Controllers\Api\ModeratorTeamController::class, 'accept'])->middleware('throttle:6,1');
+    Route::delete('/me/moderator-invitation', [\App\Http\Controllers\Api\ModeratorTeamController::class, 'decline']);
+    // Versiones viejas de la app: generar el código ahora exige haber sido invitado.
+    Route::post('/me/moderator-invite-code', [\App\Http\Controllers\Api\ModeratorTeamController::class, 'accept'])->middleware('throttle:6,1');
     Route::prefix('team')->middleware('two-factor')->group(function () {
         Route::get('/moderators', [\App\Http\Controllers\Api\ModeratorTeamController::class, 'index']);
         Route::post('/moderators', [\App\Http\Controllers\Api\ModeratorTeamController::class, 'store'])->middleware('throttle:10,1');
+        Route::post('/moderators/invite', [\App\Http\Controllers\Api\ModeratorTeamController::class, 'invite'])->middleware('throttle:10,1');
         Route::delete('/moderators/{user}', [\App\Http\Controllers\Api\ModeratorTeamController::class, 'destroy']);
     });
 

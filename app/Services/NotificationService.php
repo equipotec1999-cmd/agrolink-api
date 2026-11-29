@@ -217,4 +217,31 @@ class NotificationService
             ]);
         }
     }
+
+    /** El dueño invitó a esta cuenta a moderación: al abrir la app le sale el aviso para aceptar. */
+    public static function moderatorInvited(int $userId): void
+    {
+        self::put($userId, 'moderator_invited', []);
+    }
+
+    /**
+     * Aviso urgente a todo el equipo de moderación (moderadores y administradores).
+     * $type: mod_listing_review | mod_report | mod_dispute | mod_verification | mod_featured.
+     * No se avisa a quien provocó el evento (un moderador que reporta, por ejemplo).
+     */
+    public static function toModerators(string $type, array $data, ?int $exceptUserId = null): void
+    {
+        try {
+            $ids = User::role(['moderador', 'administrador'])
+                ->whereNull('eliminado_en')
+                ->when($exceptUserId, fn ($q) => $q->where('id', '!=', $exceptUserId))
+                ->pluck('id')
+                ->unique();
+            foreach ($ids as $id) {
+                self::put((int) $id, $type, $data);
+            }
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
 }

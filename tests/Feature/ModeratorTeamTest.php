@@ -27,37 +27,50 @@ class ModeratorTeamTest extends ApiTestCase
         $this->as($this->makeUser())->getJson('/api/team/moderators')->assertForbidden();
     }
 
-    public function test_agregar_con_correo_y_codigo_de_su_pantalla(): void
+    public function test_el_dueno_invita_la_persona_acepta_y_dicta_su_pin(): void
     {
         $owner = $this->owner();
         $candidate = $this->makeUser();
 
-        $code = $this->as($candidate)->postJson('/api/me/moderator-invite-code')->assertOk()->json('code');
+        // Sin invitación nadie puede generar un PIN.
+        $this->as($candidate)->getJson('/api/me/moderator-invitation')->assertJsonPath('data.invited', false);
+        $this->postJson('/api/me/moderator-invitation/accept')->assertNotFound();
+        $this->postJson('/api/me/moderator-invite-code')->assertNotFound();
+
+        $this->as($owner)->postJson('/api/team/moderators/invite', ['email' => strtoupper($candidate->correo)])->assertCreated();
+        $this->assertDatabaseHas('notificaciones', ['notificable_id' => $candidate->id, 'tipo' => 'moderator_invited']);
+        $this->getJson('/api/team/moderators')->assertJsonPath('invitations.0.accepted', false);
+
+        // Antes de aceptar no se le puede agregar.
+        $this->postJson('/api/team/moderators', ['email' => $candidate->correo, 'code' => '123456'])->assertUnprocessable();
+
+        $this->as($candidate)->getJson('/api/me/moderator-invitation')->assertJsonPath('data.invited', true);
+        $code = $this->postJson('/api/me/moderator-invitation/accept')->assertOk()->json('code');
         $this->assertMatchesRegularExpression('/^\d{6}$/', $code);
 
         $wrong = $code === '000000' ? '111111' : '000000';
-        $this->as($owner)->postJson('/api/team/moderators', ['email' => $candidate->correo, 'code' => $wrong])
-            ->assertUnprocessable();
-        $this->postJson('/api/team/moderators', ['email' => strtoupper($candidate->correo), 'code' => $code])
-            ->assertCreated();
+        $this->as($owner)->getJson('/api/team/moderators')->assertJsonPath('invitations.0.accepted', true);
+        $this->postJson('/api/team/moderators', ['email' => $candidate->correo, 'code' => $wrong])->assertUnprocessable();
+        $this->postJson('/api/team/moderators', ['email' => $candidate->correo, 'code' => $code])->assertCreated();
 
         $this->assertTrue($candidate->fresh()->hasRole('moderador'));
-        // El código ya se usó.
         $this->postJson('/api/team/moderators', ['email' => $candidate->correo, 'code' => $code])->assertUnprocessable();
     }
 
-    public function test_sin_codigo_no_se_agrega_a_nadie(): void
+    public function test_rechazar_invitacion_y_solo_el_dueno_invita(): void
     {
         $owner = $this->owner();
         $candidate = $this->makeUser();
-        $this->as($owner)->postJson('/api/team/moderators', ['email' => $candidate->correo, 'code' => '123456'])
-            ->assertUnprocessable();
-        $this->assertFalse($candidate->fresh()->hasRole('moderador'));
 
-        // Un moderador que no es la dueña tampoco puede agregar.
-        $code = $this->as($candidate)->postJson('/api/me/moderator-invite-code')->json('code');
         $this->as($this->makeUser('moderador', twoFactor: true))
-            ->postJson('/api/team/moderators', ['email' => $candidate->correo, 'code' => $code])->assertForbidden();
+            ->postJson('/api/team/moderators/invite', ['email' => $candidate->correo])->assertForbidden();
+        $this->as($owner)->postJson('/api/team/moderators/invite', ['email' => 'nadie@ejemplo.com'])->assertUnprocessable();
+
+        $this->postJson('/api/team/moderators/invite', ['email' => $candidate->correo])->assertCreated();
+        $this->as($candidate)->deleteJson('/api/me/moderator-invitation')->assertOk();
+        $this->getJson('/api/me/moderator-invitation')->assertJsonPath('data.invited', false);
+        $this->postJson('/api/me/moderator-invitation/accept')->assertNotFound();
+        $this->assertFalse($candidate->fresh()->hasRole('moderador'));
     }
 
     public function test_quitar_moderador_pero_no_a_la_duena(): void
