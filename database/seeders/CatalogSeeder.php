@@ -41,6 +41,10 @@ class CatalogSeeder extends Seeder
             'agricultura' => Category::updateOrCreate(['slug' => 'agricultura'], [
                 'nombre' => 'Agricultura', 'clave_color' => 'agricultura', 'icono' => 'chili', 'orden' => 3,
             ]),
+            // Talabartería, vestimenta vaquera y herramientas/equipo del campo (nov. 2026).
+            'talabarteria' => Category::updateOrCreate(['slug' => 'talabarteria'], [
+                'nombre' => 'Talabartería y equipo', 'clave_color' => 'talabarteria', 'icono' => 'saddle', 'orden' => 4,
+            ]),
         ];
 
         // ── Atributos compartidos entre varios tipos de producto (idénticos en Flutter) ──
@@ -205,6 +209,35 @@ class CatalogSeeder extends Seeder
                 ],
             ],
         ];
+
+        // ── Talabartería y equipo: artículos (no animales ni cosecha) ──
+        $condicion = ['condicion' => ['Condición', 'select', null, 'general', true, true, ['Nuevo', 'Seminuevo', 'Usado']]];
+        $marca = ['marca' => ['Marca / taller', 'text', null, 'general', false, false, null]];
+        $piel = [
+            'material_talabarteria' => ['Material', 'select', null, 'general', false, true, ['Piel', 'Gamuza', 'Vaqueta', 'Sintético', 'Mixto']],
+            'hecho_a_mano' => ['Hecho a mano', 'select', null, 'general', false, true, ['Sí', 'No']],
+            'color_articulo' => ['Color', 'text', null, 'general', false, false, null],
+        ];
+        $talla = ['talla' => ['Talla / medida', 'text', null, 'general', false, true, null]];
+        $equipo = [
+            'tipo_equipo' => ['Tipo', 'text', null, 'general', true, false, null],
+            'potencia' => ['Motor / potencia', 'text', null, 'general', false, false, null],
+        ];
+        $articulos = [
+            'monturas' => ['Sillas de montar', 'saddle', [...$condicion, ...$piel, 'tipo_montura' => ['Tipo de silla', 'select', null, 'general', false, true, ['Charra', 'Vaquera / western', 'Australiana', 'Inglesa', 'De trabajo', 'Otra']], ...$talla, ...$marca]],
+            'arreos' => ['Arreos y aperos', 'saddle', [...$condicion, 'tipo_arreo' => ['Artículo', 'select', null, 'general', true, true, ['Riendas', 'Cabezada / jáquima', 'Freno', 'Mantilla / sudadero', 'Pretal', 'Reata / soga', 'Espuelas', 'Otro']], ...$piel, ...$marca]],
+            'botas' => ['Botas', 'boot', [...$condicion, ...$talla, ...$piel, 'tipo_bota' => ['Estilo', 'select', null, 'general', false, true, ['Vaquera', 'Trabajo', 'Ropera', 'Botín', 'Otra']], ...$marca]],
+            'sombreros' => ['Sombreros', 'hat', [...$condicion, ...$talla, 'material_sombrero' => ['Material', 'select', null, 'general', false, true, ['Palma', 'Fieltro', 'Paja', 'Piel', 'Otro']], 'color_articulo' => $piel['color_articulo'], ...$marca]],
+            'cintos' => ['Cintos y hebillas', 'belt', [...$condicion, ...$talla, ...$piel, ...$marca]],
+            'ropa_vaquera' => ['Ropa vaquera', 'hat', [...$condicion, ...$talla, 'tipo_prenda' => ['Prenda', 'select', null, 'general', true, true, ['Camisa', 'Pantalón', 'Chaleco', 'Chamarra', 'Chaparreras', 'Otra']], 'color_articulo' => $piel['color_articulo'], ...$marca]],
+            'herramientas' => ['Herramientas', 'tools', [...$condicion, ...$equipo, ...$marca]],
+            'equipo_ganadero' => ['Equipo ganadero', 'fence', [...$condicion, ...$equipo, ...$marca]],
+            'maquinaria' => ['Maquinaria e implementos', 'tractor', [...$condicion, ...$equipo, ...$marca, 'anio' => ['Año', 'number', null, 'general', false, false, null, 1950, 2030], 'horas_uso' => ['Horas de uso', 'number', 'h', 'general', false, false, null]]],
+            'equipo_apicola' => ['Equipo apícola', 'hive', [...$condicion, ...$equipo, ...$marca]],
+        ];
+        foreach ($articulos as $slug => [$nombre, $icono, $attrs]) {
+            $types[$slug] = ['categoria' => 'talabarteria', 'nombre' => $nombre, 'icono' => $icono, 'dias' => 60, 'attrs' => $attrs];
+        }
 
         foreach ($types as $slug => $def) {
             $productType = ProductType::updateOrCreate(['slug' => $slug], [
