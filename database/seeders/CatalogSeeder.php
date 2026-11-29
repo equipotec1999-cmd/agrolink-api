@@ -6,6 +6,7 @@ use App\Models\Attribute;
 use App\Models\Category;
 use App\Models\ProductType;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Siembra el mismo catálogo que ya vive en el prototipo Flutter
@@ -279,6 +280,10 @@ class CatalogSeeder extends Seeder
                 ]);
             }
         }
+
+        // Las categorías se guardan en caché (en la BD, sobrevive al redeploy): se limpia para
+        // que un cambio de catálogo se vea en cuanto se despliega.
+        Cache::forget('catalog.categories');
     }
 
     /**
