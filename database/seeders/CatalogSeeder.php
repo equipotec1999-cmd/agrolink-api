@@ -226,16 +226,16 @@ class CatalogSeeder extends Seeder
         ];
         $articulos = [
             'monturas' => ['Sillas de montar', 'saddle', [...$condicion, ...$piel, 'tipo_montura' => ['Tipo de silla', 'select', null, 'general', false, true, ['Charra', 'Vaquera / western', 'Australiana', 'Inglesa', 'De trabajo', 'Otra']], ...$talla, ...$marca]],
-            'arreos' => ['Arreos y aperos', 'saddle', [...$condicion, 'tipo_arreo' => ['Artículo', 'select', null, 'general', true, true, ['Riendas', 'Cabezada / jáquima', 'Freno', 'Mantilla / sudadero', 'Pretal', 'Reata / soga', 'Espuelas', 'Otro']], ...$piel, ...$marca]],
+            'arreos' => ['Arreos y aperos', 'bridle', [...$condicion, 'tipo_arreo' => ['Artículo', 'select', null, 'general', true, true, ['Riendas', 'Cabezada / jáquima', 'Freno', 'Mantilla / sudadero', 'Pretal', 'Reata / soga', 'Espuelas', 'Otro']], ...$piel, ...$marca]],
             'botas' => ['Botas', 'boot', [...$condicion, ...$talla, ...$piel, 'tipo_bota' => ['Estilo', 'select', null, 'general', false, true, ['Vaquera', 'Trabajo', 'Ropera', 'Botín', 'Otra']], ...$marca]],
             'sombreros' => ['Sombreros', 'hat', [...$condicion, ...$talla, 'material_sombrero' => ['Material', 'select', null, 'general', false, true, ['Palma', 'Fieltro', 'Paja', 'Piel', 'Otro']], 'color_articulo' => $piel['color_articulo'], ...$marca]],
             'cintos' => ['Cintos y hebillas', 'belt', [...$condicion, ...$talla, ...$piel, ...$marca]],
-            'ropa_vaquera' => ['Ropa vaquera', 'hat', [...$condicion, ...$talla, 'tipo_prenda' => ['Prenda', 'select', null, 'general', true, true, ['Camisa', 'Pantalón', 'Chaleco', 'Chamarra', 'Chaparreras', 'Otra']], 'color_articulo' => $piel['color_articulo'], ...$marca]],
+            'ropa_vaquera' => ['Ropa vaquera', 'shirt', [...$condicion, ...$talla, 'tipo_prenda' => ['Prenda', 'select', null, 'general', true, true, ['Camisa', 'Pantalón', 'Chaleco', 'Chamarra', 'Chaparreras', 'Otra']], 'color_articulo' => $piel['color_articulo'], ...$marca]],
             'herramientas' => ['Herramientas', 'tools', [...$condicion, ...$equipo, ...$marca]],
             'equipo_ganadero' => ['Equipo ganadero', 'fence', [...$condicion, ...$equipo, ...$marca]],
             'maquinaria' => ['Maquinaria e implementos', 'tractor', [...$condicion, ...$equipo, ...$marca, 'anio' => ['Año', 'number', null, 'general', false, false, null, 1950, 2030], 'horas_uso' => ['Horas de uso', 'number', 'h', 'general', false, false, null]]],
-            'equipo_apicola' => ['Equipo apícola', 'hive', [...$condicion, ...$equipo, ...$marca]],
-            'otros_articulos' => ['Otros', 'tools', [...$condicion, 'tipo_equipo' => $equipo['tipo_equipo'], ...$marca]],
+            'equipo_apicola' => ['Equipo apícola', 'beehive', [...$condicion, ...$equipo, ...$marca]],
+            'otros_articulos' => ['Otros', 'misc', [...$condicion, 'tipo_equipo' => $equipo['tipo_equipo'], ...$marca]],
         ];
         foreach ($articulos as $slug => [$nombre, $icono, $attrs]) {
             $types[$slug] = ['categoria' => 'talabarteria', 'nombre' => $nombre, 'icono' => $icono, 'dias' => 60, 'attrs' => $attrs];
