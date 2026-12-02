@@ -109,6 +109,7 @@ Route::middleware(['auth:sanctum', 'full.session'])->group(function () {
     // Chat (Fase 5). Mensajes por polling (`after_id`); sin WebSockets por ahora.
     Route::get('/conversations', [ConversationController::class, 'index']);
     Route::post('/listings/{listing}/conversation', [ConversationController::class, 'start']);
+    Route::delete('/conversations/{conversation}', [ConversationController::class, 'destroy']);
     Route::get('/conversations/{conversation}/messages', [ConversationController::class, 'messages']);
     Route::post('/conversations/{conversation}/messages', [ConversationController::class, 'send'])
         ->middleware('throttle:60,1');

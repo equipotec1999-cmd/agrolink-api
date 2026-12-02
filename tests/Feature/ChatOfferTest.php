@@ -50,6 +50,30 @@ class ChatOfferTest extends ApiTestCase
         $this->assertSame(0, (int) $this->getJson('/api/conversations')->json('data.0.unread_count'));
     }
 
+    public function test_borrar_chat_solo_lo_oculta_para_quien_lo_borra(): void
+    {
+        $seller = $this->makeUser('vendedor');
+        $buyer = $this->makeUser();
+        $id = $this->conversation($buyer, $this->makeListing($seller));
+        $this->postJson("/api/conversations/$id/messages", ['body' => 'Hola, ¿sigue disponible?'])->assertCreated();
+
+        $this->as($this->makeUser())->deleteJson("/api/conversations/$id")->assertNotFound();
+
+        $this->as($buyer)->deleteJson("/api/conversations/$id")->assertOk();
+        $this->getJson('/api/conversations')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson("/api/conversations/$id/messages")->assertOk()->assertJsonCount(0, 'data');
+
+        // El vendedor lo conserva con todo su historial.
+        $this->as($seller)->getJson('/api/conversations')->assertJsonCount(1, 'data');
+        $this->getJson("/api/conversations/$id/messages")->assertJsonCount(1, 'data');
+
+        // Un mensaje nuevo lo hace reaparecer para el comprador, solo con lo nuevo.
+        $this->travel(2)->seconds();
+        $this->postJson("/api/conversations/$id/messages", ['body' => 'Sí, sigue disponible'])->assertCreated();
+        $this->as($buyer)->getJson('/api/conversations')->assertJsonCount(1, 'data')->assertJsonPath('data.0.unread_count', 1);
+        $this->getJson("/api/conversations/$id/messages")->assertJsonCount(1, 'data');
+    }
+
     public function test_mensaje_vacio_se_rechaza(): void
     {
         $buyer = $this->makeUser();

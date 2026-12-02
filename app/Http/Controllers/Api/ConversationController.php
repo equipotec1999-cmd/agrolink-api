@@ -40,16 +40,40 @@ class ConversationController extends Controller
         return $conversation;
     }
 
+    private function deletedAt(Conversation $conversation, int $me): ?string
+    {
+        return $conversation->comprador_id === $me ? $conversation->borrada_comprador_en : $conversation->borrada_vendedor_en;
+    }
+
+    /**
+     * Borra el chat solo para mí: desaparece de mi bandeja y su historial deja de verse.
+     * La otra persona lo conserva; las operaciones siguen en «Mis compras» / «Mis ventas».
+     */
+    public function destroy(Request $request, Conversation $conversation)
+    {
+        $conversation = $this->mine($request, $conversation);
+        $column = $conversation->comprador_id === $request->user()->id ? 'borrada_comprador_en' : 'borrada_vendedor_en';
+        $conversation->forceFill([$column => now()])->save();
+
+        return response()->json(['message' => 'Chat borrado.']);
+    }
+
     /** Bandeja: mis conversaciones (como comprador o vendedor), la más reciente primero. */
     public function index(Request $request)
     {
         $me = $request->user()->id;
 
+        // Momento en que YO borré el chat (null = nunca), según mi papel en cada conversación.
+        $myDeletedAt = 'CASE WHEN conversaciones.comprador_id = ? THEN conversaciones.borrada_comprador_en ELSE conversaciones.borrada_vendedor_en END';
+
         $conversations = $this->withRelations()
             ->withCount(['messages as unread_count' => fn ($q) => $q
                 ->where('remitente_id', '!=', $me)
-                ->whereNull('leido_en')])
+                ->whereNull('leido_en')
+                ->whereRaw("mensajes.creado_en > COALESCE($myDeletedAt, '1970-01-01')", [$me])])
             ->where(fn ($q) => $q->where('comprador_id', $me)->orWhere('vendedor_id', $me))
+            // Los que borré no salen, a menos que haya llegado un mensaje después.
+            ->whereRaw("($myDeletedAt IS NULL OR conversaciones.ultimo_mensaje_en > $myDeletedAt)", [$me, $me])
             ->orderByRaw('ultimo_mensaje_en DESC NULLS LAST')
             ->orderByDesc('id')
             ->paginate(50);
@@ -100,6 +124,11 @@ class ConversationController extends Controller
         Offer::expireStale($conversation->id);
 
         $query = Message::with('offer.operation')->where('conversacion_id', $conversation->id);
+        // Si borré el chat, solo veo lo que llegó después.
+        $deletedAt = $this->deletedAt($conversation, $me);
+        if ($deletedAt) {
+            $query->where('creado_en', '>', $deletedAt);
+        }
 
         if ($request->filled('after_id')) {
             $messages = $query->where('id', '>', (int) $request->input('after_id'))->orderBy('id')->limit(200)->get();
@@ -116,7 +145,9 @@ class ConversationController extends Controller
         // `offers`: estado actual de TODAS las ofertas de la conversación. El polling con
         // after_id solo trae mensajes nuevos, pero una oferta vieja puede haber sido
         // aceptada/rechazada después; con esto la app actualiza sus estados.
-        $offers = Offer::with('operation')->where('conversacion_id', $conversation->id)->get();
+        $offers = Offer::with('operation')->where('conversacion_id', $conversation->id)
+            ->when($deletedAt, fn ($q) => $q->where('creado_en', '>', $deletedAt))
+            ->get();
 
         return MessageResource::collection($messages)->additional([
             'offers' => OfferResource::collection($offers)->resolve(),
